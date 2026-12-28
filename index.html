@@ -71,4 +71,18 @@ async function signup(){
  try{
   const name=$("username").value.trim().toLowerCase();
   if(!/^[a-z0-9_]{3,20}$/.test(name))return note("اسم المستخدم إنجليزي وأرقام بس، 3 حروف على الأقل");
-  const taken
+  const taken=await db.collection("usernames").doc(name).get();
+if(taken.exists)return note("اسم المستخدم ده مستخدم قبل كده");
+const cred=await auth.createUserWithEmailAndPassword($("email").value.trim(),$("password").value);
+await db.collection("usernames").doc(name).set({uid:cred.user.uid});
+await db.collection("users").doc(cred.user.uid).set({username:name,email:$("email").value.trim()});
+note("تم إنشاء الحساب ✅");
+}catch(e){note(e.message)}
+}
+async function login(){
+try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value)}
+catch(e){note(e.message)}
+}
+</script>
+</body>
+</html>
