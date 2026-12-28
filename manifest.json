@@ -1,0 +1,17 @@
+{
+  "name": "sekretirty",
+  "short_name": "sekretirty",
+  "start_url": "/sekretirty/",
+  "scope": "/sekretirty/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#e91e63",
+  "icons": [
+    {
+      "src": "https://placehold.co/512x512/e91e63/white/png?text=S",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
