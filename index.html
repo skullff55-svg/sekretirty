@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sekretirty</title>
+<style>
+body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:20px}
+.box{max-width:450px;margin:auto;background:#1e1e1e;padding:20px;border-radius:16px}
+input,textarea{width:100%;box-sizing:border-box;padding:13px;margin:7px 0;border:0;border-radius:10px;font-size:16px}
+button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:10px;background:#e91e63;color:#fff;font-size:17px}
+.msg{background:#2a2a2a;padding:14px;border-radius:12px;margin:10px 0}
+small{color:#aaa}.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+<h2 style="text-align:center">🤫 sekretirty</h2>
+
+<div id="auth">
+<input id="username" placeholder="اسم المستخدم بالإنجليزي">
+<input id="email" type="email" placeholder="الإيميل">
+<input id="pass" type="password" placeholder="كلمة السر">
+<button onclick="signup()">إنشاء حساب</button>
+<button onclick="login()" style="background:#333">تسجيل دخول</button>
+</div>
+
+<div id="home" class="hidden">
+<p>لينكك، ابعته لصحابك:</p>
+<input id="mylink" readonly>
+<button onclick="copyLink()">نسخ اللينك</button>
+<h3>رسايلك السرية</h3>
+<div id="inbox">جاري التحميل...</div>
+<button onclick="auth.signOut()" style="background:#333">تسجيل خروج</button>
+</div>
+
+<div id="public" class="hidden">
+<p id="toText"></p>
+<textarea id="secret" rows="5" placeholder="اكتب رسالتك السرية هنا..."></textarea>
+<button onclick="sendMsg()">إرسال بسرية 🤫</button>
+<button onclick="location.href=location.pathname" style="background:#333">اعمل حسابك انت كمان</button>
+</div>
+<p id="note" style="text-align:center"></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+apiKey:"AIzaSyAbH6FAoOdy3MhpejY_PhAih79SmA0YHe8",
+authDomain:"sekretirty.firebaseapp.com",
+projectId:"sekretirty",
+storageBucket:"sekretirty.firebasestorage.app",
+messagingSenderId:"1090977358996",
+appId:"1:1090977358996:web:8657f54bad3c883d058081",
+measurementId:"G-7E3E089BNB"
+});
+const auth=firebase.auth(),db=firebase.firestore();
+const $=id=>document.getElementById(id);
+const target=new URLSearchParams(location.search).get("u");
+let myName="";
+
+if(target){
+ $("auth").classList.add("hidden");
+ $("public").classList.remove("hidden");
+ $("toText").textContent="ابعت رسالة سرية لـ "+target+"، محدش هيعرف انت مين";
+}
+
+async function signup(){
+ try{
+  const name=$("username").value.trim().toLowerCase();
+  if(!/^[a-z0-9_]{3,20}$/.test(name))return note("اسم المستخدم إنجليزي وأرقام بس، 3 حروف على الأقل");
+  const taken
