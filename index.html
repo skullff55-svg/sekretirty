@@ -2,50 +2,43 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sekretirty</title> <link rel="manifest" href="manifest.json"> <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 <style>
-body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:20px}
-.box{max-width:450px;margin:auto;background:#1e1e1e;padding:20px;border-radius:16px}
-input,textarea{width:100%;box-sizing:border-box;padding:13px;margin:7px 0;border:0;border-radius:10px;font-size:16px}
-button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:10px;background:#e91e63;color:#fff;font-size:17px}
-.msg{background:#2a2a2a;padding:14px;border-radius:12px;margin:10px 0}
-small{color:#aaa}.hidden{display:none}
+body{font-family:sans-serif;background:#111;color:#fff;text-align:center;padding:20px}
+input,textarea{width:90%;max-width:350px;padding:12px;margin:6px;border-radius:10px;border:0}
+button{background:#e91e63;color:#fff;border:0;padding:12px 25px;border-radius:10px;margin:6px;font-size:16px}
+.msg{background:#222;padding:12px;margin:8px auto;max-width:350px;border-radius:10px}
 </style>
-</head>
-<body>
-<div class="box">
-<h2 style="text-align:center">🤫 sekretirty</h2>
-
-<div id="auth">
-<input id="username" placeholder="اسم المستخدم بالإنجليزي">
-<input id="email" type="email" placeholder="الإيميل">
-<input id="pass" type="password" placeholder="كلمة السر">
-<button onclick="signup()">إنشاء حساب</button>
-<button onclick="login()" style="background:#333">تسجيل دخول</button>
-</div>
-
-<div id="home" class="hidden">
-<p>لينكك، ابعته لصحابك:</p>
-<input id="mylink" readonly>
-<button onclick="copyLink()">نسخ اللينك</button>
-<h3>رسايلك السرية</h3>
-<div id="inbox">جاري التحميل...</div>
-<button onclick="auth.signOut()" style="background:#333">تسجيل خروج</button>
-</div>
-
-<div id="public" class="hidden">
-<p id="toText"></p>
-<textarea id="secret" rows="5" placeholder="اكتب رسالتك السرية هنا..."></textarea>
-<button onclick="sendMsg()">إرسال بسرية 🤫</button>
-<button onclick="location.href=location.pathname" style="background:#333">اعمل حسابك انت كمان</button>
-</div>
-<p id="note" style="text-align:center"></p>
-</div>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<h1>sekretirty 🤫</h1>
+<div id="auth">
+<input id="username" placeholder="اسم المستخدم بالإنجليزي">
+<input id="email" placeholder="الإيميل">
+<input id="password" type="password" placeholder="كلمة السر">
+<br>
+<button onclick="signup()">إنشاء حساب</button>
+<button onclick="login()">تسجيل دخول</button>
+</div>
+<div id="app" style="display:none">
+<h3 id="myname"></h3>
+<p id="mylink" style="word-break:break-all"></p>
+<button onclick="copyLink()">نسخ اللينك</button>
+<button onclick="logout()">خروج</button>
+<h3>الرسايل اللي وصلتك</h3>
+<div id="msgs"></div>
+</div>
+<div id="public" style="display:none">
+<h3 id="pname"></h3>
+<textarea id="pmsg" placeholder="اكتب رسالتك من غير ما يعرف انت مين"></textarea>
+<br>
+<button onclick="sendMsg()">إرسال 🤫</button>
+</div>
+<p id="note"></p>
 <script>
 firebase.initializeApp({
 apiKey:"AIzaSyAbH6FAoOdy3MhpejY_PhAih79SmA0YHe8",
@@ -53,25 +46,16 @@ authDomain:"sekretirty.firebaseapp.com",
 projectId:"sekretirty",
 storageBucket:"sekretirty.firebasestorage.app",
 messagingSenderId:"1090977358996",
-appId:"1:1090977358996:web:8657f54bad3c883d058081",
-measurementId:"G-7E3E089BNB"
+appId:"1:1090977358996:web:becfeb4daeac8768058081"
 });
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
-const target=new URLSearchParams(location.search).get("u");
-let myName="";
-
-if(target){
- $("auth").classList.add("hidden");
- $("public").classList.remove("hidden");
- $("toText").textContent="ابعت رسالة سرية لـ "+target+"، محدش هيعرف انت مين";
-}
-
+const note=t=>$("note").textContent=t;
 async function signup(){
- try{
-  const name=$("username").value.trim().toLowerCase();
-  if(!/^[a-z0-9_]{3,20}$/.test(name))return note("اسم المستخدم إنجليزي وأرقام بس، 3 حروف على الأقل");
-  const taken=await db.collection("usernames").doc(name).get();
+try{
+const name=$("username").value.trim().toLowerCase();
+if(!/^[a-z0-9_]{3,20}$/.test(name))return note("اسم المستخدم إنجليزي وأرقام بس، 3 حروف على الأقل");
+const taken=await db.collection("usernames").doc(name).get();
 if(taken.exists)return note("اسم المستخدم ده مستخدم قبل كده");
 const cred=await auth.createUserWithEmailAndPassword($("email").value.trim(),$("password").value);
 await db.collection("usernames").doc(name).set({uid:cred.user.uid});
@@ -83,6 +67,47 @@ async function login(){
 try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value)}
 catch(e){note(e.message)}
 }
+function logout(){auth.signOut()}
+function copyLink(){navigator.clipboard.writeText($("mylink").textContent);note("اتنسخ ✅")}
+async function sendMsg(){
+try{
+const to=new URLSearchParams(location.search).get("u");
+const text=$("pmsg").value.trim();
+if(!text)return note("اكتب رسالة الأول");
+const doc=await db.collection("usernames").doc(to).get();
+if(!doc.exists)return note("المستخدم ده مش موجود");
+await db.collection("messages").add({toUid:doc.data().uid,toUsername:to,text:text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+$("pmsg").value="";note("اتبعتت 🤫");
+}catch(e){note(e.message)}
+}
+const target=new URLSearchParams(location.search).get("u");
+if(target){
+$("auth").style.display="none";
+$("public").style.display="block";
+$("pname").textContent="ابعت رسالة سرية لـ "+target;
+}
+auth.onAuthStateChanged(async user=>{
+if(target)return;
+if(user){
+$("auth").style.display="none";
+$("app").style.display="block";
+const doc=await db.collection("users").doc(user.uid).get();
+const name=doc.exists?doc.data().username:user.email;
+$("myname").textContent="أهلًا "+name;
+$("mylink").textContent=location.origin+location.pathname+"?u="+name;
+db.collection("messages").where("toUid","==",user.uid).onSnapshot(s=>{
+$("msgs").innerHTML=s.empty?"لسه مفيش رسايل":"";
+s.forEach(d=>{
+const div=document.createElement("div");
+div.className="msg";div.textContent=d.data().text;
+$("msgs").appendChild(div);
+});
+});
+}else{
+$("auth").style.display="block";
+$("app").style.display="none";
+}
+});
 </script>
 </body>
 </html>
